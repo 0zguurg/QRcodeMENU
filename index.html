@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cafe Torino — QR Menü</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root { --brand:#8B0000; --accent:#D4AF37; }
+    .gold-btn { background:var(--accent); }
+  </style>
+</head>
+
+<body class="min-h-screen" style="background:var(--brand)">
+<main class="max-w-md mx-auto px-4 pb-20 font-sans">
+
+<!-- Header -->
+<header class="pt-6 pb-4 flex items-center gap-3">
+  <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center border border-white/10">
+    <div class="w-10 h-10 rounded-full bg-white flex items-center justify-center text-red-900 font-bold">CT</div>
+  </div>
+  <div>
+    <h1 class="text-white text-lg font-semibold">Cafe Torino</h1>
+    <p class="text-sm text-white/80">Dijital QR Menü</p>
+  </div>
+  <div class="ml-auto">
+    <button id="openAuth" class="px-3 py-2 rounded-md text-sm font-medium shadow-md gold-btn">
+      Restoran Girişi
+    </button>
+  </div>
+</header>
+
+<section class="mb-4">
+  <p class="text-white/90 text-sm">Kategorilerden seçerek menüyü inceleyin.</p>
+</section>
+
+<!-- Kategoriler -->
+<section id="categoryGrid" class="grid grid-cols-2 gap-3"></section>
+
+<!-- Ürünler -->
+<section id="itemsSection" class="hidden mt-4">
+  <div class="flex items-center justify-between mb-2">
+    <h2 id="itemsTitle" class="text-white font-semibold"></h2>
+    <button id="closeItems" class="text-sm text-white/80">Kapat</button>
+  </div>
+  <div id="itemsWrap" class="space-y-3"></div>
+</section>
+
+<!-- Admin Panel -->
+<section id="adminPanel" class="hidden mt-10 text-white">
+  <h2 class="text-lg font-semibold mb-3">Yönetim Paneli</h2>
+  <p class="text-white/70 mb-3 text-sm">Buradan ürün ekleyebilir ve düzenleyebilirsiniz.</p>
+  <button class="gold-btn w-full py-2 rounded-lg font-medium shadow">Ürün Ekle (Yakında)</button>
+</section>
+
+<!-- Login Modal -->
+<div id="authModal" class="fixed inset-0 hidden items-end justify-center">
+  <div class="absolute inset-0 bg-black/40"></div>
+  <div class="relative w-full max-w-md bg-white rounded-t-2xl p-5 shadow-2xl">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="text-lg font-semibold">Restoran Girişi</h3>
+      <button id="closeAuth" class="text-sm text-gray-500">Kapat</button>
+    </div>
+    <form id="loginForm" class="space-y-3">
+      <input id="restCode" class="w-full border rounded-md px-3 py-2" placeholder="Restoran Kodu">
+      <input id="passCode" class="w-full border rounded-md px-3 py-2" placeholder="Şifre (Havuzdan verilen)">
+      <button class="w-full py-2 rounded-lg text-white shadow gold-btn">Giriş Yap</button>
+    </form>
+  </div>
+</div>
+
+<footer class="mt-6 text-center text-sm text-white/70">Mobil uyumlu premium tasarım.</footer>
+</main>
+
+<script>
+// 2) ŞİFRE HAVUZU (Format B - 6 karakter harf + rakam)
+const sifreHavuzu = [
+ "A9T4QW","P3L8NX","T7R2MK","D4C9HB","L2F5JP","W9K1EZ",
+ "Q8S3YD","B7M2TR","G4X9AL","H2Q7DK","V6P1QZ","N4L8CM",
+ "S9R3TF","M1J5QW","C6H2PX","K8Z3VN","R5X7HL","F9D2TJ",
+ "Z4M6QP","Y7W3LF","J5T9QR","U2P6HB","O3N7LC","I9K4XD",
+ "E6S1MV","X8B2TR","A7H9QK","L3D5ZN","T6W4PJ","R9F2GL"
+];
+
+// Menü verileri (kategoriler)
+const categories = [
+  {
+    name: "Başlangıçlar",
+    image: "https://images.unsplash.com/photo-1543353071-087092ec393a?auto=format&fit=crop&w=600&q=70",
+    items: [
+      { name: "Bruschetta", img:"https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=400&q=70", ingredients:["Domates","Sarımsak","Fesleğen"], price:"₺65" },
+      { name: "Humus", img:"https://images.unsplash.com/photo-1543332164-6e82f355bad8?auto=format&fit=crop&w=400&q=70", ingredients:["Nohut","Tahini","Zeytinyağı"], price:"₺45" }
+    ]
+  },
+  {
+    name: "Ana Yemekler",
+    image: "https://images.unsplash.com/photo-1604908177522-5f2f1d8b1c6b?auto=format&fit=crop&w=600&q=70",
+    items: [
+      { name:"Izgara Bonfile", img:"https://images.unsplash.com/photo-1559157434-3e24c4a3b8c5?auto=format&fit=crop&w=400&q=70", ingredients:["Et","Tereyağı","Biber"], price:"₺180" }
+    ]
+  },
+  {
+    name: "Tatlılar",
+    image: "https://images.unsplash.com/photo-1547592166-7a85c1c2d8b0?auto=format&fit=crop&w=600&q=70",
+    items: [
+      { name:"Tiramisu", img:"https://images.unsplash.com/photo-1588196749597-9ff075ee6b5b?auto=format&fit=crop&w=400&q=70", ingredients:["Mascarpone","Kahve","Kakao"], price:"₺55" }
+    ]
+  }
+];
+
+// Kategori oluştur
+const grid = document.getElementById("categoryGrid");
+categories.forEach(cat=>{
+  const el=document.createElement("button");
+  el.className="relative overflow-hidden rounded-xl shadow-lg text-left";
+  el.innerHTML=`<div class="h-28 bg-cover bg-center" style="background-image:url('${cat.image}')"></div><div class="p-3 bg-white"><h3 class="text-sm font-semibold">${cat.name}</h3><p class="text-xs text-gray-600">${cat.items.length} ürün</p></div>`;
+  el.onclick=()=>openCategory(cat);
+  grid.appendChild(el);
+});
+
+// Ürün açma
+const itemsSection=document.getElementById("itemsSection");
+const itemsWrap=document.getElementById("itemsWrap");
+const itemsTitle=document.getElementById("itemsTitle");
+document.getElementById("closeItems").onclick=()=>itemsSection.classList.add("hidden");
+
+function openCategory(cat){
+  itemsSection.classList.remove("hidden");
+  itemsTitle.textContent=cat.name;
+  itemsWrap.innerHTML="";
+  cat.items.forEach(it=>{
+    itemsWrap.innerHTML+=`
+    <div class="bg-white rounded-xl p-3 shadow-md flex gap-3">
+      <div class="w-20 h-20 bg-cover rounded-lg" style="background-image:url('${it.img}')"></div>
+      <div class="flex-1">
+        <div class="flex justify-between text-sm font-semibold">
+          <span>${it.name}</span><span>${it.price}</span>
+        </div>
+        <ul class="mt-2 text-xs text-gray-600 list-disc list-inside">
+          ${it.ingredients.map(x=>`<li>${x}</li>`).join("")}
+        </ul>
+      </div>
+    </div>`;
+  })
+}
+
+// Modal aç/kapat
+const modal=document.getElementById("authModal");
+document.getElementById("openAuth").onclick=()=>modal.classList.remove("hidden");
+document.getElementById("closeAuth").onclick=()=>modal.classList.add("hidden");
+
+// LOGIN → ADMIN PANEL
+document.getElementById("loginForm").addEventListener("submit",(e)=>{
+  e.preventDefault();
+  const kod=document.getElementById("passCode").value.trim().toUpperCase();
+  if(sifreHavuzu.includes(kod)){
+    modal.classList.add("hidden");
+    document.getElementById("adminPanel").classList.remove("hidden");
+    alert("Giriş Başarılı ✅");
+  } else {
+    alert("Şifre Hatalı ❌");
+  }
+});
+</script>
+</body>
+</html>
